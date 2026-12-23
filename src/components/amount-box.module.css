@@ -1,0 +1,65 @@
+.wrap {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.label {
+  align-self: center;
+  flex: none;
+  font-weight: 700;
+}
+
+.box {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  border: 2px solid var(--green);
+}
+
+.cell {
+  display: flex;
+  flex: 0 1 2.375rem;
+  width: 2.375rem;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid var(--rule);
+}
+
+/* 3 桁ごとの区切りは太い線にする */
+.cell[data-group] {
+  border-right: 2px solid var(--green);
+}
+
+.head {
+  width: 100%;
+  border-bottom: 1px solid var(--rule);
+  background: #eef6f1;
+  text-align: center;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--green);
+}
+
+.digit {
+  min-height: 1.6em;
+  font-size: clamp(1rem, 4.6vw, 1.625rem);
+  line-height: 1.6;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell.sen {
+  border-right: 0;
+  border-left: 2px solid var(--green);
+  flex-basis: 2.5rem;
+}
+
+.sen .digit {
+  font-size: clamp(0.8125rem, 3.4vw, 1.125rem);
+  line-height: 2.3;
+  min-height: 0;
+  font-weight: 400;
+}

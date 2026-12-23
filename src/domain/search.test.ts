@@ -35,6 +35,9 @@ describe("検索", () => {
     expect(r.similar).toBe(true);
     expect(r.drugs.map((d) => d.code)).toContain("2");
   });
+  test("後ろの語が一致しないときは、最初の語に近い品名を出す", () => {
+    expect(search(index, "アムロジピン 存在しない会社").drugs[0]?.name).toContain("アムロジピン錠");
+  });
   test("似たものもなければ空", () => {
     expect(search(index, "ザザザザ")).toEqual({ drugs: [], total: 0, similar: false });
   });

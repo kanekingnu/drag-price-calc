@@ -56,14 +56,14 @@ export function search(index: SearchIndex, query: string, limit = 50): SearchRes
   const hits = ranked.flat();
   if (hits.length > 0) return { drugs: hits.slice(0, limit), total: hits.length, similar: false };
 
-  const drugs = findSimilar(index, terms.join(""));
+  const drugs = findSimilar(index, first);
   return { drugs, total: drugs.length, similar: drugs.length > 0 };
 }
 
 const SIMILAR_LIMIT = 10;
 const SIMILAR_THRESHOLD = 0.5;
 
-/** 打ち間違いに備え、2 文字ずつの並びがどれだけ共通するかで似た品名を探す。 */
+/** 打ち間違いに備え、最初の語について、2 文字ずつの並びがどれだけ共通するかで似た品名を探す。 */
 function findSimilar(index: SearchIndex, text: string): Drug[] {
   const wanted = bigrams(text);
   if (wanted.size < 2) return [];
