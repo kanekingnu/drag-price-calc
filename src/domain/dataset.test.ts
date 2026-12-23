@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { CATEGORIES, decodeDataset } from "./dataset";
+import { groupAlternatives } from "./alternatives";
 import { buildIndex, search } from "./search";
 
 // Go が書き出した公開用のファイルを、実際に TypeScript 側で読めるか確かめる。
@@ -19,6 +20,11 @@ describe("公開する薬価データ", () => {
   test("コードは重複せず、薬価は正の整数", () => {
     expect(new Set(dataset.drugs.map((d) => d.code)).size).toBe(dataset.drugs.length);
     expect(dataset.drugs.every((d) => d.priceSen > 0 && d.spec !== "")).toBe(true);
+  });
+  test("コードの先頭 9 桁が同じ薬は、規格も同じ（安い薬を探す前提）", () => {
+    for (const group of groupAlternatives(dataset.drugs).values()) {
+      expect(new Set(group.map((d) => d.spec)).size, group[0]?.code).toBe(1);
+    }
   });
   test("よく使われる薬が見つかる", () => {
     expect(search(buildIndex(dataset.drugs), "あむろじぴん 5mg").total).toBeGreaterThan(10);

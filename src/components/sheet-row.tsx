@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { formatYen } from "@/domain/money";
 import type { SheetRow } from "@/domain/sheet";
 import { CategoryMark } from "./category-mark";
@@ -11,9 +11,11 @@ type Props = {
   onQuantityChange: (quantity: string) => void;
   onQuantityDone: () => void;
   onRemove: () => void;
+  /** 行の下に添える内容 */
+  children?: ReactNode;
 };
 
-export function SheetRowItem({ row, ready, inputRef, onQuantityChange, onQuantityDone, onRemove }: Props) {
+export function SheetRowItem({ row, ready, inputRef, onQuantityChange, onQuantityDone, onRemove, children }: Props) {
   const { code, drug, parsed, amount } = row;
   const name = drug?.name ?? code;
   const inputId = `quantity-${code}`;
@@ -74,6 +76,7 @@ export function SheetRowItem({ row, ready, inputRef, onQuantityChange, onQuantit
           {error}
         </p>
       )}
+      {children}
     </li>
   );
 }

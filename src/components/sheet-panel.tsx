@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Source } from "@/domain/dataset";
+import { findCheaper, type Alternatives } from "@/domain/alternatives";
+import type { Drug, Source } from "@/domain/dataset";
 import { csvFileName, toCsv } from "@/domain/csv";
 import type { Sheet } from "@/domain/sheet";
 import type { SheetState, SheetStore } from "@/state/sheet-store";
 import { AmountBox } from "./amount-box";
+import { CheaperList } from "./cheaper-list";
 import { SheetRowItem } from "./sheet-row";
 import styles from "./sheet-panel.module.css";
 
@@ -16,11 +18,13 @@ type Props = {
   sources: Source[];
   /** 薬価データを読み込み終えたか */
   ready: boolean;
+  alternatives: Alternatives;
+  onSwitch: (from: Drug, to: Drug) => void;
   focusRequest: { code: string } | null;
   onQuantityDone: () => void;
 };
 
-export function SheetPanel({ sheet, state, store, sources, ready, focusRequest, onQuantityDone }: Props) {
+export function SheetPanel({ sheet, state, store, sources, ready, alternatives, onSwitch, focusRequest, onQuantityDone }: Props) {
   const inputs = useRef(new Map<string, HTMLInputElement>());
 
   // 追加した直後は、その行の入力欄がまだ画面にない。useEffect は画面に反映された
@@ -29,6 +33,7 @@ export function SheetPanel({ sheet, state, store, sources, ready, focusRequest, 
     if (focusRequest) inputs.current.get(focusRequest.code)?.focus();
   }, [focusRequest]);
 
+  const codes = new Set(sheet.rows.map((r) => r.code));
   const isEmpty = sheet.rows.length === 0;
 
   return (
@@ -77,7 +82,11 @@ export function SheetPanel({ sheet, state, store, sources, ready, focusRequest, 
               onQuantityChange={(q) => store.setQuantity(row.code, q)}
               onQuantityDone={onQuantityDone}
               onRemove={() => store.remove(row.code, `「${row.drug?.name ?? row.code}」を消しました`)}
-            />
+            >
+              {row.drug && (
+                <CheaperList drug={row.drug} cheaper={findCheaper(alternatives, row.drug)} used={codes} onSwitch={onSwitch} />
+              )}
+            </SheetRowItem>
           ))}
         </ul>
       )}
