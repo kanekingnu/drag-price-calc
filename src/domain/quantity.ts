@@ -3,6 +3,12 @@ import { QUANTITY_DECIMALS } from "./money";
 /** 数量の上限（整数部 6 桁）。桁の打ち間違いに気づけるようにするためのもの。 */
 export const MAX_INTEGER_DIGITS = 6;
 
+const MAX_MILLI = 10n ** BigInt(MAX_INTEGER_DIGITS + QUANTITY_DECIMALS) - 1n;
+
+export function isWithinLimit(milli: bigint): boolean {
+  return milli <= MAX_MILLI;
+}
+
 export type Quantity =
   | { kind: "empty" }
   | { kind: "invalid"; message: string }

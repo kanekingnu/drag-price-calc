@@ -9,3 +9,7 @@ playwright-report/
 *.xlsx
 *.tmp
 .DS_Store
+
+# next dev が自動で作るファイル
+/AGENTS.md
+/CLAUDE.md

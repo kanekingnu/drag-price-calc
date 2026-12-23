@@ -3,7 +3,12 @@ import { plainYen } from "./money";
 import { formatQuantity } from "./quantity";
 import type { Sheet } from "./sheet";
 
-const HEADER = ["品名", "薬価基準コード", "区分", "メーカー", "規格単位", "数量", "薬価(円)", "金額(円)", "薬価適用日"];
+// 読み込むとき（import.ts）の目印にもなる名前
+export const CODE_HEADER = "薬価基準コード";
+export const QUANTITY_HEADER = "数量";
+export const TOTAL_LABEL = "合計";
+
+const HEADER = ["品名", CODE_HEADER, "区分", "メーカー", "規格単位", QUANTITY_HEADER, "薬価(円)", "金額(円)", "薬価適用日"];
 
 /**
  * 明細を CSV にする。
@@ -22,7 +27,7 @@ export function toCsv(sheet: Sheet, sources: readonly Source[]): string {
     amount === null ? "" : plainYen(amount),
     (drug && dates.get(drug.category)) ?? "",
   ]);
-  const total = ["合計", "", "", "", "", "", "", plainYen(sheet.total), ""];
+  const total = [TOTAL_LABEL, "", "", "", "", "", "", plainYen(sheet.total), ""];
   return "\uFEFF" + [HEADER, ...rows, total].map((r) => r.map(escapeCell).join(",") + "\r\n").join("");
 }
 

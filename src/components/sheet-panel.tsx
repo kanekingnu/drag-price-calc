@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { findCheaper, type Alternatives } from "@/domain/alternatives";
 import type { Drug, Source } from "@/domain/dataset";
 import { csvFileName, toCsv } from "@/domain/csv";
@@ -8,6 +8,7 @@ import type { Sheet } from "@/domain/sheet";
 import type { SheetState, SheetStore } from "@/state/sheet-store";
 import { AmountBox } from "./amount-box";
 import { CheaperList } from "./cheaper-list";
+import { ImportDialog } from "./import-dialog";
 import { SheetRowItem } from "./sheet-row";
 import styles from "./sheet-panel.module.css";
 
@@ -16,6 +17,7 @@ type Props = {
   state: SheetState;
   store: SheetStore;
   sources: Source[];
+  drugs: ReadonlyMap<string, Drug>;
   /** 薬価データを読み込み終えたか */
   ready: boolean;
   alternatives: Alternatives;
@@ -24,7 +26,8 @@ type Props = {
   onQuantityDone: () => void;
 };
 
-export function SheetPanel({ sheet, state, store, sources, ready, alternatives, onSwitch, focusRequest, onQuantityDone }: Props) {
+export function SheetPanel({ sheet, state, store, sources, drugs, ready, alternatives, onSwitch, focusRequest, onQuantityDone }: Props) {
+  const [importing, setImporting] = useState(false);
   const inputs = useRef(new Map<string, HTMLInputElement>());
 
   // 追加した直後は、その行の入力欄がまだ画面にない。useEffect は画面に反映された
@@ -41,6 +44,9 @@ export function SheetPanel({ sheet, state, store, sources, ready, alternatives, 
       <div className={styles.head}>
         <h2 id="sheet-title">明細{!isEmpty && `（${sheet.rows.length}件）`}</h2>
         <div className={styles.actions}>
+          <button type="button" className={styles.secondary} onClick={() => setImporting(true)} disabled={!ready}>
+            まとめて入れる
+          </button>
           <button type="button" onClick={() => downloadCsv(sheet, sources)} disabled={isEmpty || !ready}>
             CSVを保存
           </button>
@@ -67,7 +73,7 @@ export function SheetPanel({ sheet, state, store, sources, ready, alternatives, 
       )}
 
       {isEmpty ? (
-        <p className={styles.empty}>薬を探して選ぶと、ここに並びます。入力した内容はこのブラウザに自動で保存され、外部には送信されません。</p>
+        <p className={styles.empty}>薬を探して選ぶと、ここに並びます。Excelの表や保存したCSVは「まとめて入れる」から取り込めます。入力した内容はこのブラウザに自動で保存され、外部には送信されません。</p>
       ) : (
         <ul>
           {sheet.rows.map((row) => (
@@ -97,6 +103,16 @@ export function SheetPanel({ sheet, state, store, sources, ready, alternatives, 
           <p className={styles.excluded}>未入力などの{sheet.excluded}件は、合計に入っていません。</p>
         )}
       </div>
+
+      {/* 開いている間だけ置く。閉じると中の state も消えるので、次は必ず空の状態から始まる */}
+      {importing && (
+        <ImportDialog
+          drugs={drugs}
+          current={state.lines}
+          onImport={(lines, label) => store.replaceAll(lines, label)}
+          onClose={() => setImporting(false)}
+        />
+      )}
     </section>
   );
 }

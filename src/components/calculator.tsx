@@ -52,6 +52,7 @@ export function Calculator({ dataUrl, sources }: { dataUrl: string; sources: Sou
         state={state}
         store={store}
         sources={sources}
+        drugs={byCode}
         ready={data.status === "ready"}
         alternatives={alternatives}
         onSwitch={(from, to) => {
