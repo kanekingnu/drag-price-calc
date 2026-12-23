@@ -1,0 +1,37 @@
+.notes {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin-top: 2.5rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.notes h2 {
+  margin-bottom: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.notes p {
+  max-width: 42em;
+}
+
+.dates div {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.dates dt {
+  flex: none;
+  width: 5.5em;
+}
+
+.dates dd {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 60rem) {
+  .notes {
+    grid-template-columns: auto 1fr 1.2fr;
+  }
+}

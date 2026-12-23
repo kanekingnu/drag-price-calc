@@ -1,0 +1,125 @@
+name: Update drug prices
+
+on:
+  schedule:
+    - cron: "17 21 * * *" # 毎日 6:17（日本時間）
+  workflow_dispatch:
+    inputs:
+      allow_large_change:
+        description: 件数や薬価の大きな変化を許可する（Issue の内容を確かめてから使う）
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/yakka/go.mod
+          cache: false
+      - name: 取得・検査・変換
+        id: convert
+        working-directory: tools/yakka
+        env:
+          ALLOW: ${{ inputs.allow_large_change || false }}
+        run: |
+          set -o pipefail
+          go run . -out ../../public/data/yakka.json -allow-large-change="$ALLOW" 2>&1 | tee "$RUNNER_TEMP/update.log"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: 画面側のコードでも読めるか確かめる
+        run: |
+          set -o pipefail
+          npm ci
+          npm test 2>&1 | tee -a "$RUNNER_TEMP/update.log"
+      - name: 変更があればコミットする
+        id: commit
+        run: |
+          if [ -z "$(git status --porcelain public/data)" ]; then
+            echo "変更はありません"
+            exit 0
+          fi
+          date=$(node -p 'JSON.parse(fs.readFileSync("public/data/yakka.json")).sources.map(s => s.effectiveDate).sort().at(-1)')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git commit -m "data: update drug prices effective $date"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: update-log
+          path: ${{ runner.temp }}/update.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  deploy:
+    needs: update
+    if: ${{ needs.update.outputs.changed == 'true' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+
+  # 失敗したら Issue で知らせ、直ったら閉じる。公開中のデータには触れない。
+  report:
+    needs: [update, deploy]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: 薬価データの自動更新に失敗しました
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      FAILED: ${{ needs.update.result != 'success' || needs.deploy.result == 'failure' }}
+    steps:
+      - uses: actions/download-artifact@v8
+        if: ${{ needs.update.result == 'failure' }}
+        continue-on-error: true
+        with:
+          name: update-log
+      - run: |
+          number=$(gh issue list --state open --limit 200 --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ "$FAILED" = true ]; then
+            {
+              echo "公開中のデータは、前回のまま変えていません。"
+              echo
+              echo "- 実行結果: $RUN_URL"
+              echo "- 正しい改定による変化なら、Actions の「Update drug prices」を、大きな変化を許可して手動で実行してください。"
+              echo
+              echo '```'
+              tail -n 40 update.log 2>/dev/null || echo "ログは実行結果を見てください"
+              echo '```'
+            } > body.md
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body-file body.md
+            else
+              gh issue create --title "$TITLE" --body-file body.md
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "正常に戻りました。$RUN_URL"
+          fi

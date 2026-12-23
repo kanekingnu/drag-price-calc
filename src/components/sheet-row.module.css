@@ -1,0 +1,118 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "drug drug remove"
+    "quantity amount amount"
+    "error error error";
+  gap: 0.375rem 0.75rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.drug {
+  grid-area: drug;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  line-height: 1.45;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.until {
+  color: var(--red);
+}
+
+.quantity {
+  grid-area: quantity;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quantity input {
+  flex: none;
+  width: 6.5rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--ink-soft);
+  border-radius: 0;
+  text-align: right;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quantity input[aria-invalid="true"] {
+  border: 2px solid var(--red);
+}
+
+.unit {
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.times {
+  margin-right: 0.375rem;
+  color: var(--ink-soft);
+}
+
+.amount {
+  grid-area: amount;
+  justify-self: end;
+  text-align: right;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  color: var(--ink-soft);
+}
+
+.remove {
+  grid-area: remove;
+  align-self: start;
+  min-width: 2.75rem;
+  min-height: 2rem;
+  background: none;
+  border: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.remove:hover {
+  color: var(--red);
+}
+
+.error {
+  grid-area: error;
+  font-size: 0.875rem;
+  color: var(--red);
+}
+
+@media (min-width: 45rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 13.5rem 9rem auto;
+    grid-template-areas:
+      "drug quantity amount remove"
+      "error error error error";
+  }
+
+  .remove {
+    align-self: center;
+  }
+
+  .error {
+    justify-self: end;
+  }
+}
