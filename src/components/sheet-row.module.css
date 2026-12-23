@@ -36,7 +36,8 @@
   grid-area: quantity;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
 }
 
 .quantity input {
@@ -57,6 +58,8 @@
 }
 
 .unit {
+  /* 幅が足りないときは、1 文字ずつ折り返さずに入力欄の下へ回す */
+  flex: 1 1 4.5rem;
   font-size: 0.875rem;
   line-height: 1.35;
 }
