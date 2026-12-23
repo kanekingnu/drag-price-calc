@@ -125,6 +125,49 @@ test("CSV を保存できる", async ({ page }) => {
   expect(csv).toContain("アムロジピン錠5mg「テスト」,2171022F1010,内用薬,テスト製薬,5mg1錠,4,10.10,40.40,2026-");
 });
 
+test("保存した CSV を読み込むと、同じ明細に戻る", async ({ page }) => {
+  await open(page);
+  await add(page, "アムロジピン", "アムロジピン錠5mg");
+  await page.keyboard.type("4");
+  await add(page, "消毒", "テスト消毒液");
+  await page.keyboard.type("2.5");
+  await expect(total(page)).toHaveText("56.65円");
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "CSVを保存" }).click();
+  const csv = await readFile(await (await downloading).path());
+
+  await page.getByRole("button", { name: "すべて消す" }).click();
+  await page.getByRole("button", { name: "まとめて入れる" }).click();
+  await page.getByLabel("CSVファイルを選ぶ").setInputFiles({ name: "棚卸.csv", mimeType: "text/csv", buffer: csv });
+  await expect(page.getByText("2件の薬を読み取りました。")).toBeVisible();
+  await page.getByRole("button", { name: "明細に入れる" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(total(page)).toHaveText("56.65円");
+  await expect(quantity(page, "テスト消毒液")).toHaveValue("2.5");
+});
+
+test("貼り付けた内容を今の明細に足し、元に戻せる", async ({ page }) => {
+  await open(page);
+  await add(page, "アムロジピン", "アムロジピン錠5mg");
+  await page.keyboard.type("4");
+  await page.getByRole("button", { name: "まとめて入れる" }).click();
+  const box = page.getByRole("textbox", { name: "貼り付け欄" });
+  await box.fill("2171022F1010\t6\n2649999Q1010\t2\nなぞの薬\t1");
+  await expect(page.getByText("3行目：薬価基準コード（英数字12桁）が見つかりません")).toBeVisible();
+  await page.getByRole("button", { name: "今の明細に足す" }).click();
+  await expect(total(page)).toHaveText("114.00円"); // 10.10 × 10 + 6.50 × 2
+  await page.getByRole("button", { name: "元に戻す" }).click();
+  await expect(total(page)).toHaveText("40.40円");
+
+  // 開き直すと空に戻っている。Esc で閉じても明細は変わらない
+  await page.getByRole("button", { name: "まとめて入れる" }).click();
+  await expect(box).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "まとめて入れる" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
 test("別のタブの変更が反映される", async ({ context, page }) => {
   await open(page);
   const other = await context.newPage();

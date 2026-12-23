@@ -81,6 +81,11 @@ export function createSheetStore(getBrowser: () => Browser) {
       if (lines.some((l) => l.code === to)) return;
       update(lines.map((l) => (l.code === from ? { ...l, code: to } : l)), { lines, label });
     },
+    /** 明細をまとめて置き換える。 */
+    replaceAll(next: readonly SheetLine[], label: string) {
+      const { lines } = getSnapshot();
+      update(next, { lines, label });
+    },
     clear() {
       const { lines } = getSnapshot();
       update([], { lines, label: `明細${lines.length}件を消しました` });

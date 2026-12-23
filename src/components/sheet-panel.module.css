@@ -15,6 +15,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -30,6 +31,15 @@
   background: var(--green-dark);
 }
 
+.actions button.secondary {
+  background: none;
+  color: var(--green);
+}
+
+.actions button.secondary:hover:enabled {
+  background: #eef6f1;
+}
+
 .actions button.danger {
   background: none;
   border-color: var(--red);
@@ -41,6 +51,7 @@
 }
 
 .actions button:disabled,
+.actions button.secondary:disabled,
 .actions button.danger:disabled {
   background: none;
   border-color: var(--rule);
