@@ -2,7 +2,7 @@ import { deserializeLines, serializeLines, type SheetLine } from "@/domain/sheet
 
 export type SheetState = {
   lines: readonly SheetLine[];
-  /** 直前に消した内容。「元に戻す」で使う */
+  /** 直前に消したり切り替えたりする前の内容。「元に戻す」で使う */
   undo: { lines: readonly SheetLine[]; label: string } | null;
   /** ブラウザに保存できなかったとき true（プライベートブラウズや容量不足など） */
   saveFailed: boolean;
@@ -74,6 +74,12 @@ export function createSheetStore(getBrowser: () => Browser) {
     remove(code: string, label: string) {
       const { lines } = getSnapshot();
       update(lines.filter((l) => l.code !== code), { lines, label });
+    },
+    /** 数量と並び順を保ったまま、別の薬に切り替える。切り替え先がすでにあれば何もしない。 */
+    replace(from: string, to: string, label: string) {
+      const { lines } = getSnapshot();
+      if (lines.some((l) => l.code === to)) return;
+      update(lines.map((l) => (l.code === from ? { ...l, code: to } : l)), { lines, label });
     },
     clear() {
       const { lines } = getSnapshot();

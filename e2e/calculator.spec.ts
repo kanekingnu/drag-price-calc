@@ -9,6 +9,7 @@ const FIXTURE = {
   })),
   drugs: [
     ["2171022F1010", 0, "アムロジピン錠5mg「テスト」", "5mg1錠", "アムロジピンベシル酸塩", "テスト製薬", 1010, "R9.3.31まで"],
+    ["2171022F1028", 0, "後発アムロ錠5mg", "5mg1錠", "成分X", "後発製薬", 900, ""],
     ["3999999A1010", 1, "超高額点滴静注", "1組", "テスト成分", "テスト製薬", 30497204200, ""],
     ["2649999Q1010", 2, "テスト消毒液", "10mL", "テスト成分", "", 650, ""],
     ["2710803U1044", 3, "歯科用テスト注射液", "1.8mL1管", "リドカイン", "", 8330, ""],
@@ -95,6 +96,19 @@ test("すべて消しても元に戻せる", async ({ page }) => {
   await page.keyboard.type("4");
   await page.getByRole("button", { name: "すべて消す" }).click();
   await expect(total(page)).toHaveText("0.00円");
+  await page.getByRole("button", { name: "元に戻す" }).click();
+  await expect(total(page)).toHaveText("40.40円");
+});
+
+test("同じ成分・剤形・規格の安い薬に切り替えられる", async ({ page }) => {
+  await open(page);
+  await add(page, "アムロジピン", "アムロジピン錠5mg");
+  await page.keyboard.type("4");
+  await page.getByText("薬価の安い同種の薬（1件）").click();
+  await page.getByRole("button", { name: "後発アムロ錠5mgに切り替える" }).click();
+  await expect(quantity(page, "後発アムロ錠5mg")).toHaveValue("4");
+  await expect(quantity(page, "後発アムロ錠5mg")).toBeFocused();
+  await expect(total(page)).toHaveText("36.00円");
   await page.getByRole("button", { name: "元に戻す" }).click();
   await expect(total(page)).toHaveText("40.40円");
 });

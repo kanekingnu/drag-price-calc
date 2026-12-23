@@ -57,6 +57,21 @@ describe("明細の状態", () => {
     store.undo();
     expect(lines()).toEqual([{ code: "B", quantity: "1" }]);
   });
+  test("切り替えると数量と位置はそのままで、元に戻せる", () => {
+    store.add("A");
+    store.add("B");
+    store.setQuantity("A", "3");
+    store.replace("A", "C", "");
+    expect(lines()).toEqual([{ code: "C", quantity: "3" }, { code: "B", quantity: "" }]);
+    store.undo();
+    expect(lines()[0]).toEqual({ code: "A", quantity: "3" });
+  });
+  test("切り替え先がすでに明細にあれば、行を重複させない", () => {
+    store.add("A");
+    store.add("B");
+    store.replace("A", "B", "");
+    expect(lines().map((l) => l.code)).toEqual(["A", "B"]);
+  });
   test("変化がなければ同じオブジェクトを返す", () => {
     expect(store.getSnapshot()).toBe(store.getSnapshot());
     expect(store.getServerSnapshot()).toBe(store.getServerSnapshot());

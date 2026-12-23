@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { groupAlternatives } from "@/domain/alternatives";
 import type { Drug, Source } from "@/domain/dataset";
 import { buildIndex } from "@/domain/search";
 import { calculate } from "@/domain/sheet";
@@ -26,6 +27,8 @@ export function Calculator({ dataUrl, sources }: { dataUrl: string; sources: Sou
   const index = useMemo(() => buildIndex(drugs), [drugs]);
   const byCode = useMemo(() => new Map(drugs.map((d) => [d.code, d])), [drugs]);
 
+  const alternatives = useMemo(() => groupAlternatives(drugs), [drugs]);
+
   // 合計は state に持たず、明細と薬価から毎回計算する。持つと更新漏れで食い違う。
   const sheet = calculate(state.lines, byCode);
 
@@ -50,6 +53,11 @@ export function Calculator({ dataUrl, sources }: { dataUrl: string; sources: Sou
         store={store}
         sources={sources}
         ready={data.status === "ready"}
+        alternatives={alternatives}
+        onSwitch={(from, to) => {
+          store.replace(from.code, to.code, `「${from.name}」を「${to.name}」に切り替えました`);
+          setFocusRequest({ code: to.code });
+        }}
         focusRequest={focusRequest}
         onQuantityDone={() => searchInput.current?.select()}
       />
