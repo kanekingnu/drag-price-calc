@@ -1,0 +1,23 @@
+.page {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 1.25rem clamp(0.75rem, 3vw, 2rem) 3rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.header h1 {
+  font-size: 1.625rem;
+  letter-spacing: 0.12em;
+  color: var(--green);
+}
+
+.header p {
+  color: var(--ink-soft);
+}

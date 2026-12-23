@@ -1,0 +1,68 @@
+/* 棚卸表や請求伝票の、白い紙と緑の罫線をもとにした配色 */
+:root {
+  --desk: #e3ece7;
+  --paper: #ffffff;
+  --rule: #a5cbb8;
+  --rule-soft: #d8e8df;
+  --green: #0b5c43;
+  --green-dark: #07412f;
+  --ink: #14251e;
+  --ink-soft: #4a5f55;
+  --red: #b0261c;
+  --red-soft: #fbeceb;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--desk);
+  color: var(--ink);
+  /* 数字や「ー」「一」を読み間違えにくい UD フォントを優先する（Windows に標準で入っている） */
+  font-family: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--green);
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

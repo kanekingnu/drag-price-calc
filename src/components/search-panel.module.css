@@ -1,0 +1,107 @@
+.input {
+  width: 100%;
+  margin-top: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--paper);
+  border: 2px solid var(--green);
+  border-radius: 0;
+  font-size: 1.125rem;
+}
+
+.input::placeholder {
+  color: #6b7f75;
+}
+
+.help,
+.status {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.status:empty {
+  display: none;
+}
+
+.retry {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+  border: 1px solid var(--green);
+  color: var(--green);
+}
+
+.results {
+  /* 読み上げ専用の文字（absolute）の基準。ないとスクロール領域の外にはみ出してページが伸びる */
+  position: relative;
+  margin-top: 0.5rem;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+}
+
+.results:empty {
+  display: none;
+}
+
+.results li {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.result {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  background: none;
+  border: 0;
+  text-align: left;
+  line-height: 1.45;
+}
+
+.result:hover,
+.result:focus-visible {
+  background: #eef6f1;
+}
+
+.result:focus-visible {
+  outline-offset: -3px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.name,
+.meta,
+.until {
+  display: block;
+}
+
+.meta,
+.until {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.meta span {
+  margin-left: 0.75em;
+}
+
+.until {
+  color: var(--red);
+}
+
+.price {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 60rem) {
+  .results {
+    max-height: calc(100vh - 17rem);
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
