@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // 公開時と同じく、リポジトリ名の付いたパスで配信して確かめる。
 const BASE_PATH = "/drug-price-calc";
 const PORT = 4173;
+const chromium = { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined };
 
 export default defineConfig({
   testDir: "e2e",
@@ -15,11 +16,12 @@ export default defineConfig({
     locale: "ja-JP",
     timezoneId: "Asia/Tokyo",
     trace: "on-first-retry",
-    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
   },
   projects: [
-    { name: "desktop", use: devices["Desktop Chrome"] },
-    { name: "mobile", use: devices["Pixel 7"] },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions: chromium } },
+    { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: chromium } },
+    // iPhone のブラウザは、どれも Safari と同じ WebKit で動く
+    { name: "iphone", use: devices["iPhone 15"] },
   ],
   webServer: {
     command: "npm run build && npm start",

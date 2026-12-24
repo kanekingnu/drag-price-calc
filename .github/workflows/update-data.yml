@@ -2,11 +2,16 @@ name: Update drug prices
 
 on:
   schedule:
-    - cron: "17 21 * * *" # 毎日 6:17（日本時間）
+    # 毎日 6:17（日本時間）の予定。GitHub の混雑で数時間遅れることがある
+    - cron: "17 21 * * *"
   workflow_dispatch:
     inputs:
       allow_large_change:
         description: 件数や薬価の大きな変化を許可する（Issue の内容を確かめてから使う）
+        type: boolean
+        default: false
+      simulate_failure:
+        description: わざと失敗させ、Issue で通知が届くか試す（データは変わらない）
         type: boolean
         default: false
 
@@ -29,6 +34,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+      - name: 通知の試験
+        if: ${{ inputs.simulate_failure }}
+        run: |
+          echo "通知の試験です。実際の異常ではありません。" | tee "$RUNNER_TEMP/update.log"
+          exit 1
       - uses: actions/setup-go@v7
         with:
           go-version-file: tools/yakka/go.mod
