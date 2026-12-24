@@ -1,6 +1,6 @@
 // yakka は、厚生労働省の薬価基準収載品目リストを取得し、検査して JSON に変換します。
 //
-//	go run . -out ../../public/data/yakka.json
+//	go run . -out ../../public/data/yakka.json -baseline ../../public/data/baseline.json
 //
 // 異常があれば何も書き換えず、終了コード 1 で終わります。
 package main
@@ -29,6 +29,7 @@ const maxDownload = 50 << 20
 func main() {
 	log.SetFlags(0)
 	out := flag.String("out", "", "書き出す JSON のパス（既にあれば、公開中のデータとして比較に使う）")
+	baseline := flag.String("baseline", "", "改定前（前年度末）の薬価の JSON のパス。その年度のものが既にあれば作り直さない")
 	date := flag.String("date", "", "基準日 YYYY-MM-DD（省略時は日本時間の今日）")
 	allow := flag.Bool("allow-large-change", false, "公開中のデータとの差が大きくても止めない")
 	dir := flag.String("from-dir", "", "ネットワークの代わりに、保存済みファイルのあるディレクトリから読む")
@@ -36,12 +37,12 @@ func main() {
 	if *out == "" {
 		log.Fatal("-out を指定してください")
 	}
-	if err := run(*out, *date, *dir, *allow); err != nil {
+	if err := run(*out, *baseline, *date, *dir, *allow); err != nil {
 		log.Fatalf("エラー: %v", err)
 	}
 }
 
-func run(out, date, dir string, allow bool) error {
+func run(out, baselineOut, date, dir string, allow bool) error {
 	today := time.Now().In(source.JST)
 	if date != "" {
 		var err error
@@ -70,7 +71,8 @@ func run(out, date, dir string, allow bool) error {
 	if dir != "" {
 		fetch = dirFetch(dir)
 	}
-	next, err := build(fetch, prev, options{Today: today, AllowLargeChange: allow, Logf: log.Printf})
+	opt := options{Today: today, AllowLargeChange: allow, Logf: log.Printf}
+	next, err := build(fetch, prev, opt)
 	if err != nil {
 		return err
 	}
@@ -78,23 +80,57 @@ func run(out, date, dir string, allow bool) error {
 	if err != nil {
 		return err
 	}
-	if bytes.Equal(encoded, current) {
+
+	// 両方がそろってから書く。片方だけ新しい年度になると、比較の結果が狂う。
+	var encodedBaseline []byte
+	if baselineOut != "" && !hasBaseline(baselineOut, today) {
+		b, err := buildBaseline(fetch, next, opt)
+		if err != nil {
+			return err
+		}
+		if encodedBaseline, err = b.Encode(); err != nil {
+			return err
+		}
+		log.Printf("改定前の薬価: %d 件", len(b.Prices))
+	}
+
+	if bytes.Equal(encoded, current) && encodedBaseline == nil {
 		log.Print("変更はありません")
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
+	if err := writeFile(out, encoded); err != nil {
 		return err
 	}
-	// 途中で落ちても壊れたファイルが残らないよう、別名で書いてから置き換える。
-	tmp := out + ".tmp"
-	if err := os.WriteFile(tmp, encoded, 0o644); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, out); err != nil {
-		return err
+	if encodedBaseline != nil {
+		if err := writeFile(baselineOut, encodedBaseline); err != nil {
+			return err
+		}
 	}
 	log.Printf("更新しました: %d 件", len(next.Drugs))
 	return nil
+}
+
+// hasBaseline は、today の年度に合う改定前の薬価が既にあるかを返します。
+// 読めないものは作り直せばよいので、ないものとして扱います。
+func hasBaseline(name string, today time.Time) bool {
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return false
+	}
+	b, err := dataset.DecodeBaseline(data)
+	return err == nil && b.AsOf == baselineDate(today).Format(time.DateOnly)
+}
+
+// writeFile は別名で書いてから置き換えます。途中で落ちても、壊れたファイルを残しません。
+func writeFile(name string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		return err
+	}
+	tmp := name + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, name)
 }
 
 // httpFetch は一時的な失敗に限り 3 回まで試します。404 はすぐに ErrNotFound を返します。

@@ -1,10 +1,14 @@
 import type { Source } from "@/domain/dataset";
+import { formatDate } from "@/domain/date";
 import { groupDigits } from "@/domain/money";
 import styles from "./source-notes.module.css";
 
 /** 適用日・出典・免責。操作がないのでサーバーコンポーネントのままにし、JavaScript を配らない。 */
-export function SourceNotes({ sources }: { sources: Source[] }) {
+type Props = { sources: Source[]; /** 改定前の薬価の出典 */ oldSources: Source[] };
+
+export function SourceNotes({ sources, oldSources }: Props) {
   const pages = [...new Set(sources.map((s) => s.pageUrl))];
+  const oldPages = [...new Set(oldSources.map((s) => s.pageUrl))];
   return (
     <footer className={styles.notes}>
       <section aria-labelledby="dates-title">
@@ -28,6 +32,12 @@ export function SourceNotes({ sources }: { sources: Source[] }) {
               「薬価基準収載品目リスト及び後発医薬品に関する情報について」（厚生労働省）
             </a>
           ))}
+          と、改定前の薬価として
+          {oldPages.map((url) => (
+            <a key={url} href={url}>
+              前年度の同じリスト
+            </a>
+          ))}
           を、このアプリの作者（kanekingnu）が加工して作成。英数字と記号を半角にし、必要な項目だけを取り出しています。元のデータは
           <a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0">公共データ利用規約（第1.0版）PDL1.0</a>
           に従って利用しています。
@@ -42,9 +52,4 @@ export function SourceNotes({ sources }: { sources: Source[] }) {
       </section>
     </footer>
   );
-}
-
-function formatDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${y}年${m}月${d}日`;
 }

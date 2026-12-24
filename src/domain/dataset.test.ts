@@ -27,7 +27,10 @@ describe("公開する薬価データ", () => {
     }
   });
   test("よく使われる薬が見つかる", () => {
-    expect(search(buildIndex(dataset.drugs), "あむろじぴん 5mg").total).toBeGreaterThan(10);
+    const { drugs, similar } = search(buildIndex(dataset.drugs), "あむろじぴん 5mg");
+    expect(drugs.length).toBeGreaterThan(0);
+    expect(similar).toBe(false);
+    for (const d of drugs) expect(d.spec).not.toContain("2.5mg");
   });
 });
 

@@ -27,6 +27,11 @@ describe("検索", () => {
     expect(codes(q)).toEqual(want);
   });
 
+  test("5mg と打って 2.5mg の薬を出さない", () => {
+    expect(codes("アムロジピン 5mg")).toEqual(["2", "1", "4"]);
+    expect(codes("アムロジピン 2.5")).toEqual(["3"]);
+  });
+
   test("空の検索語では何も出さない", () => {
     expect(search(index, " 　")).toEqual({ drugs: [], total: 0, similar: false });
   });

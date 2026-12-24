@@ -9,6 +9,7 @@ import type { SheetState, SheetStore } from "@/state/sheet-store";
 import { AmountBox } from "./amount-box";
 import { CheaperList } from "./cheaper-list";
 import { ImportDialog } from "./import-dialog";
+import { RevisionPanel, type BaselineInfo } from "./revision-panel";
 import { SheetRowItem } from "./sheet-row";
 import styles from "./sheet-panel.module.css";
 
@@ -17,6 +18,7 @@ type Props = {
   state: SheetState;
   store: SheetStore;
   sources: Source[];
+  baseline: BaselineInfo;
   drugs: ReadonlyMap<string, Drug>;
   /** 薬価データを読み込み終えたか */
   ready: boolean;
@@ -26,7 +28,7 @@ type Props = {
   onQuantityDone: () => void;
 };
 
-export function SheetPanel({ sheet, state, store, sources, drugs, ready, alternatives, onSwitch, focusRequest, onQuantityDone }: Props) {
+export function SheetPanel({ sheet, state, store, sources, baseline, drugs, ready, alternatives, onSwitch, focusRequest, onQuantityDone }: Props) {
   const [importing, setImporting] = useState(false);
   const inputs = useRef(new Map<string, HTMLInputElement>());
 
@@ -103,6 +105,8 @@ export function SheetPanel({ sheet, state, store, sources, drugs, ready, alterna
           <p className={styles.excluded}>未入力などの{sheet.excluded}件は、合計に入っていません。</p>
         )}
       </div>
+
+      {ready && !isEmpty && <RevisionPanel sheet={sheet} baseline={baseline} />}
 
       {/* 開いている間だけ置く。閉じると中の state も消えるので、次は必ず空の状態から始まる */}
       {importing && (

@@ -16,6 +16,8 @@ const FIXTURE = {
   ],
 };
 
+const BASELINE = { version: 1, asOf: "2026-03-31", sources: [], prices: [["2171022F1010", 1200], ["2649999Q1010", 600]] };
+
 async function open(page: Page) {
   await page.route("**/data/yakka.json*", (route) => route.fulfill({ json: FIXTURE }));
   await page.goto("./");
@@ -113,6 +115,27 @@ test("同じ成分・剤形・規格の安い薬に切り替えられる", async
   await expect(total(page)).toHaveText("40.40円");
 });
 
+test("薬価改定の前後で比べられる", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/data/baseline.json*", (route) => {
+    requests++;
+    return route.fulfill({ json: BASELINE });
+  });
+  await open(page);
+  await add(page, "アムロジピン", "アムロジピン錠5mg");
+  await page.keyboard.type("10");
+  await add(page, "歯科用", "歯科用テスト注射液");
+  await page.keyboard.type("1");
+  expect(requests).toBe(0); // 開くまでは読み込まない
+
+  await page.getByText("薬価改定の前後で比べる").click();
+  await expect(page.getByText("−19.00円（−15.8%）")).toBeVisible(); // 12.00 × 10 → 10.10 × 10
+  await expect(page.getByText("改定前の薬価がない1件は")).toBeVisible();
+  await quantity(page, "アムロジピン錠5mg「テスト」").fill("20");
+  await expect(page.getByText("−38.00円（−15.8%）")).toBeVisible();
+  expect(requests).toBe(1);
+});
+
 test("CSV を保存できる", async ({ page }) => {
   await open(page);
   await add(page, "アムロジピン", "アムロジピン錠5mg");
@@ -204,6 +227,6 @@ test("実際に公開するデータで動き、エラーが出ない", async ({
     content: Math.max(document.body.getBoundingClientRect().height, innerHeight),
   }));
   expect(pageHeight).toBeLessThanOrEqual(Math.ceil(content) + 1);
-  await expect(page.getByRole("link", { name: /薬価基準収載品目リスト/ })).toHaveAttribute("href", /^https:\/\/www\.mhlw\.go\.jp\/topics\//);
+  await expect(page.getByRole("link", { name: /薬価基準収載品目リスト/ }).first()).toHaveAttribute("href", /^https:\/\/www\.mhlw\.go\.jp\/topics\//);
   expect(errors).toEqual([]);
 });

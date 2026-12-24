@@ -2,21 +2,24 @@
 
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { groupAlternatives } from "@/domain/alternatives";
-import type { Drug, Source } from "@/domain/dataset";
+import { decodeDataset, type Drug, type Source } from "@/domain/dataset";
 import { buildIndex } from "@/domain/search";
 import { calculate } from "@/domain/sheet";
 import { createSheetStore } from "@/state/sheet-store";
 import styles from "./calculator.module.css";
+import type { BaselineInfo } from "./revision-panel";
 import { SearchPanel } from "./search-panel";
 import { SheetPanel } from "./sheet-panel";
-import { useDrugs } from "./use-drugs";
+import { useRemoteData } from "./use-remote-data";
 
 const store = createSheetStore(() => window);
 const NO_DRUGS: Drug[] = [];
 
-export function Calculator({ dataUrl, sources }: { dataUrl: string; sources: Source[] }) {
-  const data = useDrugs(dataUrl);
-  const drugs = data.status === "ready" ? data.drugs : NO_DRUGS;
+type Props = { dataUrl: string; baseline: BaselineInfo; sources: Source[] };
+
+export function Calculator({ dataUrl, baseline, sources }: Props) {
+  const data = useRemoteData(dataUrl, decodeDataset);
+  const drugs = data.status === "ready" ? data.data.drugs : NO_DRUGS;
 
   // 静的な HTML には利用者の明細が入っていない。useSyncExternalStore は、最初の表示では
   // getServerSnapshot（空）を使って HTML と一致させ、その直後に保存済みの内容へ切り替える。
@@ -52,6 +55,7 @@ export function Calculator({ dataUrl, sources }: { dataUrl: string; sources: Sou
         state={state}
         store={store}
         sources={sources}
+        baseline={baseline}
         drugs={byCode}
         ready={data.status === "ready"}
         alternatives={alternatives}
