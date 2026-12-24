@@ -50,7 +50,7 @@ export function search(index: SearchIndex, query: string, limit = 50): SearchRes
 
   const ranked: [Drug[], Drug[], Drug[]] = [[], [], []];
   for (const e of index) {
-    if (!terms.every((t) => e.haystack.includes(t))) continue;
+    if (!terms.every((t) => includesTerm(e.haystack, t))) continue;
     ranked[e.name.startsWith(first) ? 0 : e.name.includes(first) ? 1 : 2].push(e.drug);
   }
   const hits = ranked.flat();
@@ -58,6 +58,18 @@ export function search(index: SearchIndex, query: string, limit = 50): SearchRes
 
   const drugs = findSimilar(index, first);
   return { drugs, total: drugs.length, similar: drugs.length > 0 };
+}
+
+/**
+ * 数字で始まる語は、数の途中からは一致させない。
+ * 「5mg」で 2.5mg や 15mg の薬が出ると、規格の取り違えにつながる。
+ */
+function includesTerm(text: string, term: string): boolean {
+  if (!/^\d/.test(term)) return text.includes(term);
+  for (let i = text.indexOf(term); i >= 0; i = text.indexOf(term, i + 1)) {
+    if (i === 0 || !/[\d.]/.test(text[i - 1]!)) return true;
+  }
+  return false;
 }
 
 const SIMILAR_LIMIT = 10;
