@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { decodeDataset, type Drug } from "@/domain/dataset";
 
-type State = { status: "loading" } | { status: "error" } | { status: "ready"; drugs: Drug[] };
+type State<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
 
-/** 薬価データを取得する。 */
-export function useDrugs(url: string): State & { retry: () => void } {
-  const [state, setState] = useState<State>({ status: "loading" });
+/**
+ * JSON を取得する。
+ * decode は毎回同じ関数を渡すこと（コンポーネントの外で定義する）。中で作ると、描画のたびに取得し直してしまう。
+ */
+export function useRemoteData<T>(url: string, decode: (json: unknown) => T): State<T> & { retry: () => void } {
+  const [state, setState] = useState<State<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   // 通信は「描画の結果、React の外と同期する」処理なので useEffect に書く。
@@ -19,12 +21,12 @@ export function useDrugs(url: string): State & { retry: () => void } {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
-      .then((json) => setState({ status: "ready", drugs: decodeDataset(json).drugs }))
+      .then((json) => setState({ status: "ready", data: decode(json) }))
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [url, attempt]);
+  }, [url, decode, attempt]);
 
   const retry = useCallback(() => {
     setState({ status: "loading" });

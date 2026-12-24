@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { Calculator } from "@/components/calculator";
 import { SourceNotes } from "@/components/source-notes";
-import { decodeDataset } from "@/domain/dataset";
+import { decodeDataset, type Source } from "@/domain/dataset";
 import styles from "./page.module.css";
 
 /**
@@ -12,12 +12,8 @@ import styles from "./page.module.css";
  * ブラウザから別ファイルとして取得する（HTML が重くならず、キャッシュも効く）。
  */
 export default async function Page() {
-  const file = await readFile(path.join(process.cwd(), "public/data/yakka.json"), "utf8");
-  const { sources } = decodeDataset(JSON.parse(file));
-
-  // データが変わったときだけ URL が変わるので、古いキャッシュを読むことがない。
-  const version = sources.map((s) => s.sha256.slice(0, 6)).join("");
-  const dataUrl = `${process.env.NEXT_PUBLIC_BASE_PATH}/data/yakka.json?v=${version}`;
+  const { sources } = decodeDataset(await readData("yakka.json"));
+  const old = (await readData("baseline.json")) as { asOf: string; sources: Source[] };
 
   return (
     <div className={styles.page}>
@@ -26,9 +22,23 @@ export default async function Page() {
         <p>薬を探して数量を入れると、薬価で金額を合計します。棚卸や見積の下書きに。</p>
       </header>
       <main>
-        <Calculator dataUrl={dataUrl} sources={sources} />
+        <Calculator
+          dataUrl={dataUrl("yakka.json", sources)}
+          baseline={{ url: dataUrl("baseline.json", old.sources), asOf: old.asOf }}
+          sources={sources}
+        />
       </main>
-      <SourceNotes sources={sources} />
+      <SourceNotes sources={sources} oldSources={old.sources} />
     </div>
   );
+}
+
+async function readData(name: string): Promise<unknown> {
+  return JSON.parse(await readFile(path.join(process.cwd(), "public/data", name), "utf8"));
+}
+
+/** データが変わったときだけ URL も変わるので、古いキャッシュを読むことがない。 */
+function dataUrl(name: string, sources: Source[]): string {
+  const version = sources.map((s) => s.sha256.slice(0, 6)).join("");
+  return `${process.env.NEXT_PUBLIC_BASE_PATH}/data/${name}?v=${version}`;
 }

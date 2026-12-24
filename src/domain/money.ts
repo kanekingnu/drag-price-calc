@@ -28,6 +28,12 @@ export function formatYen(sen: bigint | number): string {
   return `${groupDigits(parts.yen)}.${parts.sen}`;
 }
 
+/** 差額の表示用（例: −1,234.50円） */
+export function formatSignedYen(sen: bigint): string {
+  const sign = sen === 0n ? "±" : sen < 0n ? "−" : "+";
+  return `${sign}${formatYen(sen < 0n ? -sen : sen)}円`;
+}
+
 /** CSV 用（例: 1234.50）。表計算ソフトで数値として読めるよう、桁区切りは付けない。 */
 export function plainYen(sen: bigint | number): string {
   const parts = splitSen(BigInt(sen));
