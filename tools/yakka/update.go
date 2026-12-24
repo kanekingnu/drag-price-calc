@@ -115,3 +115,20 @@ func parseWorkbook(data []byte, category int) ([]dataset.Drug, error) {
 	}
 	return dataset.ParseTable(sheets[0].Rows, category)
 }
+
+// baselineDate は、today の年度の改定直前の日（前年度の 3 月 31 日）を返します。
+func baselineDate(today time.Time) time.Time {
+	return time.Date(source.FiscalYear(today), time.March, 31, 0, 0, 0, 0, source.JST)
+}
+
+// buildBaseline は前年度末の薬価データを作ります。
+// 「3 月 31 日に実行したのと同じ結果」を作ればよいので、build を日付だけ変えて使います。
+func buildBaseline(fetch source.Fetch, current dataset.Dataset, opt options) (dataset.Baseline, error) {
+	opt.Today = baselineDate(opt.Today)
+	opt.Logf("改定前の薬価（%s 時点）を作ります", opt.Today.Format(time.DateOnly))
+	old, err := build(fetch, nil, opt)
+	if err != nil {
+		return dataset.Baseline{}, fmt.Errorf("改定前の薬価: %w", err)
+	}
+	return dataset.NewBaseline(opt.Today.Format(time.DateOnly), old, current)
+}

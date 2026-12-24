@@ -102,7 +102,7 @@ npm run test:e2e   # 公開時と同じ形でビルドし、ブラウザで操�
 
 cd tools/yakka
 go test ./...
-go run . -out ../../public/data/yakka.json   # 薬価データを更新
+go run . -out ../../public/data/yakka.json -baseline ../../public/data/baseline.json   # 薬価データを更新
 ```
 
 ## 運用

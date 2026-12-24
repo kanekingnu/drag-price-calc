@@ -50,7 +50,7 @@ jobs:
           ALLOW: ${{ inputs.allow_large_change || false }}
         run: |
           set -o pipefail
-          go run . -out ../../public/data/yakka.json -allow-large-change="$ALLOW" 2>&1 | tee "$RUNNER_TEMP/update.log"
+          go run . -out ../../public/data/yakka.json -baseline ../../public/data/baseline.json -allow-large-change="$ALLOW" 2>&1 | tee "$RUNNER_TEMP/update.log"
       - uses: actions/setup-node@v7
         with:
           node-version: 22

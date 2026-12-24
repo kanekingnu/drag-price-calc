@@ -101,6 +101,32 @@ func TestBuildKeepsPublishedDataUntilEffectiveDate(t *testing.T) {
 	}
 }
 
+func TestBuildBaseline(t *testing.T) {
+	if got := baselineDate(opts(t, "2027-03-31").Today).Format(time.DateOnly); got != "2026-03-31" {
+		t.Errorf("3 月末はまだ今年度: %s", got)
+	}
+	if got := baselineDate(opts(t, "2027-04-01").Today).Format(time.DateOnly); got != "2027-03-31" {
+		t.Errorf("4 月 1 日から新年度: %s", got)
+	}
+
+	// 2027 年度に入ったあと、2026 年度のページから 3 月 31 日時点の薬価を作る
+	s := site{}
+	s.index("令和9年3月18日")
+	s.lists(t, "12", "20270318", "20270318", "20261204", "20260401")
+	current, err := build(s.fetch, nil, opts(t, "2027-03-31"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	current.Drugs[0].PriceSen = 1000
+	b, err := buildBaseline(s.fetch, current, opts(t, "2027-06-01"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.AsOf != "2027-03-31" || len(b.Prices) != 4 || b.Prices[0].Sen != 1200 {
+		t.Errorf("got %+v", b)
+	}
+}
+
 func TestBuildStopsOnAnomaly(t *testing.T) {
 	s := site{}
 	s.index("令和8年12月15日")
@@ -139,7 +165,7 @@ func TestRunLeavesFileUntouchedOnError(t *testing.T) {
 	if err := os.WriteFile(out, b, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(out, "2026-12-24", t.TempDir(), false); err == nil {
+	if err := run(out, "", "2026-12-24", t.TempDir(), false); err == nil {
 		t.Fatal("取得元が空ならエラーのはず")
 	}
 	after, err := os.ReadFile(out)
