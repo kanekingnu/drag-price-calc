@@ -27,7 +27,7 @@
 
 ```text
 厚生労働省のサイト（Excel 4 ファイル）
-   │  毎日 6:17 ごろ、GitHub Actions
+   │  1 日 1 回、GitHub Actions
    ▼
 tools/yakka（Go） 探す → 検査する → JSON に変換
    │  変更があり、検査に通ったときだけコミット
@@ -97,7 +97,7 @@ npm run dev        # http://localhost:3000
 npm run lint
 npm run typecheck
 npm test           # 計算・検索・CSV・保存
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run test:e2e   # 公開時と同じ形でビルドし、ブラウザで操作
 
 cd tools/yakka
@@ -108,6 +108,8 @@ go run . -out ../../public/data/yakka.json   # 薬価データを更新
 ## 運用
 
 - `main` に push すると GitHub Pages に公開されます（Settings → Pages → Source を GitHub Actions にしておく）。
+- 薬価データの確認は毎日 6:17（日本時間）の予定ですが、GitHub の混雑で数時間遅れることがあります。
+- 失敗の通知は、Actions の「Update drug prices」を「わざと失敗させる」設定で手動実行すると試せます。
 - 公開リポジトリの定期実行は、60 日間動きがないと GitHub が自動で止めます。止まったら Actions の画面で再開します。
 
 ## 制限
