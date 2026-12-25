@@ -46,6 +46,22 @@ test("探して数量を入れると合計が出て、開き直しても残る",
   await expect(total(page)).toHaveText("46.55円");
 });
 
+test("JavaScript が動き出す前に打った文字も、消えずに検索される", async ({ page }) => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/*.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.route("**/data/yakka.json*", (route) => route.fulfill({ json: FIXTURE }));
+  await page.goto("./", { waitUntil: "commit" });
+  const search = page.getByRole("searchbox", { name: "薬を探す" });
+  await search.fill("アムロジピン");
+  release();
+  await expect(page.getByRole("list", { name: "検索結果" }).getByRole("button", { name: "アムロジピン錠5mg" })).toBeVisible();
+  await expect(search).toHaveValue("アムロジピン");
+});
+
 test("キーボードだけで続けて入力できる", async ({ page }) => {
   await open(page);
   const search = page.getByRole("searchbox", { name: "薬を探す" });

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import type { Drug } from "@/domain/dataset";
 import { formatYen, groupDigits } from "@/domain/money";
 import { search, type SearchIndex } from "@/domain/search";
@@ -12,11 +12,18 @@ type Props = {
   status: "loading" | "error" | "ready";
   onRetry: () => void;
   onAdd: (code: string) => void;
-  inputRef: Ref<HTMLInputElement>;
+  inputRef: RefObject<HTMLInputElement | null>;
 };
 
 export const SearchPanel = memo(function SearchPanel({ index, status, onRetry, onAdd, inputRef }: Props) {
   const [query, setQuery] = useState("");
+  // 回線が遅いと、JavaScript が動き出す前に入力欄だけが使える時間がある。value を渡して
+  // React に管理させると、動き出した瞬間に空へ戻され、打った文字が消える。
+  // 入力欄の中身はブラウザに持たせ、すでに打たれていた文字をここで読み取る。
+  useEffect(() => {
+    if (inputRef.current?.value) setQuery(inputRef.current.value);
+  }, [inputRef]);
+
   // 入力欄はすぐに更新し、約 1.3 万件の検索と一覧の描画は後回しにする。
   // 続けて打つと途中の描画は捨てられるので、結果が重くても入力が引っかからない。
   const deferredQuery = useDeferredValue(query);
@@ -56,7 +63,6 @@ export const SearchPanel = memo(function SearchPanel({ index, status, onRetry, o
         id="search"
         type="search"
         className={styles.input}
-        value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={onInputKeyDown}
         placeholder="例：アムロジピン 5mg"
